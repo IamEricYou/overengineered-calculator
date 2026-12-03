@@ -5,7 +5,7 @@ mod bytecode;
 mod ir;
 mod optimizer;
 
-pub use bytecode::Program;
+pub use bytecode::{Execution, Program};
 
 const MAX_DEPTH: usize = 128;
 
