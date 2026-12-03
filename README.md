@@ -48,7 +48,7 @@ Each milestone gets its own pull request.
 - [x] **2. Compiler frontend.** Build a zero-copy lexer, Pratt parser, arena-backed AST, semantic analysis, and a direct evaluator. Borrowed input and byte spans let diagnostics point to the original expression while node IDs expose the arena's storage model.
 - [x] **3. IR, bytecode, and VM.** Lower the AST to linear IR, emit register bytecode, and execute it in the enterprise engine. Separate representations make it possible to measure compilation and repeatedly execute a compiled program.
 - [x] **4. Optimization passes.** Implement constant folding and compare instruction counts. Failed folds stay at their original execution positions so the first reported arithmetic error survives optimization.
-- [ ] **5. Memory and allocation tracking.** Reuse preallocated VM registers and count heap allocations. Target zero allocations during repeated execution of an already compiled program with initialized buffers.
+- [x] **5. Memory and allocation tracking.** Reuse preallocated VM registers and count heap allocations. Target zero allocations during repeated execution of an already compiled program with initialized buffers.
 - [ ] **6. Verification.** Add property tests, fuzzing, Miri, and CLI integration tests. Compare both engines and use explicit expected results to check the shared frontend.
 - [ ] **7. Benchmarks and published results.** Add Criterion benchmarks, the benchmark command, and architecture and measurement docs. Measure end-to-end evaluation, compilation, and VM execution with and without optimization. Record the environment and report measured results.
 
@@ -72,7 +72,7 @@ Bytecode uses Rust enum instructions with a separate source span table.
 
 Each IR definition produces one virtual value. The emitter assigns it a
 register. The VM currently allocates one register slot per definition for
-each run. A compiled `Program` can execute repeatedly without re-parsing or
+each convenience run with `Program::execute`. A compiled `Program` can execute repeatedly without re-parsing or
 re-emitting bytecode. The compiler preserves left-to-right evaluation order
 and original source locations when converting arithmetic operations.
 
@@ -81,3 +81,39 @@ and removes unused constants. It retains potentially failing operations in
 order, with their original source spans. The IR verifier checks operand
 definitions and the result ID before optimization and again before emission.
 For `-(2 + 3 * (4 - 1))`, the instruction count falls from eight to one.
+
+## Reusable execution memory
+
+```rust
+use calc_core::compile_expression;
+
+let program = compile_expression("2 + 3 * 4")?;
+let mut execution = program.prepare();
+assert_eq!(execution.execute()?, 14);
+assert_eq!(execution.execute()?, 14);
+# Ok::<(), calc_core::ExpressionError>(())
+```
+
+Preparation allocates one register buffer bound to the borrowed program.
+Execution requires exclusive access to that buffer. Verified instructions write
+operands before reading them, so repeated runs and retries after arithmetic
+errors reuse the buffer without clearing it. Independent executions can borrow
+the same program with separate buffers.
+
+Run the standalone allocation experiment with:
+
+```sh
+cargo run --locked --release -p calc-core --example allocations
+```
+
+It counts allocator calls, including reallocation and zeroed allocation, in a
+single-threaded process. Compilation, preparation, expected results, and output
+formatting occur outside the measured loops. It checks results during each run.
+On 2026-12-03, local release execution on Darwin arm64 with rustc 1.100.1
+reported 1,000 fresh-buffer allocations and zero reused-buffer allocations
+for each of three 1,000-run cases: a successful folded expression, division
+by zero, and negation overflow. This measures allocator calls for those inputs.
+The successful expression is constant-folded to one instruction. Memory
+footprint, compilation allocations, and timing comparisons remain future work.
+The allocator wrapper uses documented unsafe forwarding to System in the
+example executable. The library continues to forbid unsafe code.

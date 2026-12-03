@@ -57,6 +57,12 @@ pub(super) fn emit(ir: VerifiedIr) -> Program {
     }
 }
 
+/// A program-bound register buffer. Exclusive access prevents overlapping runs.
+pub struct Execution<'program> {
+    program: &'program Program,
+    registers: Vec<i64>,
+}
+
 impl Program {
     /// Number of instructions emitted for this program.
     pub fn instruction_count(&self) -> usize {
@@ -65,8 +71,25 @@ impl Program {
 
     /// Run the compiled program with a fresh register file.
     pub fn execute(&self) -> Result<i64, ExpressionError> {
-        let mut registers = vec![0_i64; self.instructions.len()];
-        for (instruction, span) in self.instructions.iter().zip(&self.spans) {
+        self.prepare().execute()
+    }
+
+    /// Allocate registers once for repeated execution of this program.
+    pub fn prepare(&self) -> Execution<'_> {
+        Execution {
+            program: self,
+            registers: vec![0; self.instructions.len()],
+        }
+    }
+}
+
+impl Execution<'_> {
+    /// Run using the existing buffer, including after an earlier arithmetic error.
+    pub fn execute(&mut self) -> Result<i64, ExpressionError> {
+        let registers = &mut self.registers;
+        // Verified bytecode defines every operand before reading it. Values from
+        // earlier runs therefore need no clearing, even after an early return.
+        for (instruction, span) in self.program.instructions.iter().zip(&self.program.spans) {
             use Instruction::*;
             let (destination, value) = match *instruction {
                 LoadConst(dst, value) => (dst, Ok(value)),
@@ -98,6 +121,6 @@ impl Program {
                 span: span.clone(),
             })?;
         }
-        Ok(registers[self.result.0])
+        Ok(registers[self.program.result.0])
     }
 }
