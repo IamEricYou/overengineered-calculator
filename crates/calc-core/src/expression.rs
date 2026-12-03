@@ -484,4 +484,17 @@ mod tests {
             assert_eq!(after.execute(), expected, "{input}");
         }
     }
+
+    #[test]
+    fn prepared_unoptimized_program_overwrites_previous_register_values() {
+        let input = "2 + 3 * (4 - 1)";
+        let tree = check_expression(input).unwrap();
+        let program = bytecode::emit(ir::VerifiedIr::verify(ir::lower(&tree)).unwrap());
+        assert!(program.instruction_count() > 1);
+        let expected = evaluate_expression(input);
+        let mut execution = program.prepare();
+        for _ in 0..100 {
+            assert_eq!(execution.execute(), expected);
+        }
+    }
 }
