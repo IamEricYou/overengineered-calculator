@@ -20,7 +20,9 @@ nightly Rust, Miri, and cargo-fuzz installed.
 ```sh
 cargo +nightly miri test --locked -p calc-core --lib
 cargo +nightly miri test --locked -p calc-core --test repeated_execution
-cargo +nightly fuzz run --locked expression fuzz/corpus/expression fuzz/seeds -- -runs=10000 -max_len=1024
+cargo +nightly fetch --locked --manifest-path fuzz/Cargo.toml
+mkdir -p fuzz/corpus/expression
+cargo +nightly fuzz run expression fuzz/corpus/expression fuzz/seeds -- -runs=10000 -max_len=1024
 ```
 
 The benchmark input is `2 + 3 * (4 - 1)`. The unoptimized program has seven
