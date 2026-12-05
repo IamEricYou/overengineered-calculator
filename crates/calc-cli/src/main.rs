@@ -1,11 +1,13 @@
 #![forbid(unsafe_code)]
 
+mod benchmark;
+
 use calc_core::{compile_expression, evaluate, evaluate_expression, Operator};
 use std::{ffi::OsString, process::ExitCode};
 
 fn calculate(args: &[OsString]) -> Result<i64, String> {
     const USAGE: &str =
-        "usage: overcalc <expression> [--engine <naive|enterprise>] | <left> <operator> <right>";
+        "usage: overcalc <expression> [--engine <naive|enterprise>] | <left> <operator> <right> | benchmark";
     let expression_and_engine = match args {
         [expression] => Some((expression, false)),
         [_, flag] if flag == "--engine" => {
@@ -60,6 +62,10 @@ fn calculate(args: &[OsString]) -> Result<i64, String> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if matches!(args.as_slice(), [command] if command == "benchmark") {
+        benchmark::run();
+        return ExitCode::SUCCESS;
+    }
     match calculate(&args) {
         Ok(value) => {
             println!("{value}");

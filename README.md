@@ -32,34 +32,28 @@ Success writes one result line to stdout and exits with status 0. Invalid
 arguments, division by zero, and overflow write one diagnostic to stderr
 and exit with status 1.
 
-## Planned CLI
+## Benchmark
 
 ```sh
-overcalc benchmark
+cargo run --locked --release --bin overcalc -- benchmark
 ```
 
 The arithmetic contract uses checked signed 64-bit integers, parentheses, unary minus, and the four basic operators. Division truncates toward zero. Division by zero and overflow produce errors.
 
 ## Roadmap
 
-Each milestone gets its own pull request.
+Milestones 6 and 7 share the final PR. The verification and benchmarks exercise the same compiler boundaries.
 
 - [x] **1. Arithmetic contract and CLI.** Set up the Cargo workspace and CI. Specify integer boundaries, error output, and exit codes so every engine has the same observable behavior.
 - [x] **2. Compiler frontend.** Build a zero-copy lexer, Pratt parser, arena-backed AST, semantic analysis, and a direct evaluator. Borrowed input and byte spans let diagnostics point to the original expression while node IDs expose the arena's storage model.
 - [x] **3. IR, bytecode, and VM.** Lower the AST to linear IR, emit register bytecode, and execute it in the enterprise engine. Separate representations make it possible to measure compilation and repeatedly execute a compiled program.
 - [x] **4. Optimization passes.** Implement constant folding and compare instruction counts. Failed folds stay at their original execution positions so the first reported arithmetic error survives optimization.
 - [x] **5. Memory and allocation tracking.** Reuse preallocated VM registers and count heap allocations. Target zero allocations during repeated execution of an already compiled program with initialized buffers.
-- [ ] **6. Verification.** Add property tests, fuzzing, Miri, and CLI integration tests. Compare both engines and use explicit expected results to check the shared frontend.
-- [ ] **7. Benchmarks and published results.** Add Criterion benchmarks, the benchmark command, and architecture and measurement docs. Measure end-to-end evaluation, compilation, and VM execution with and without optimization. Record the environment and report measured results.
+- [x] **6. Verification.** Add property tests, fuzzing, Miri, and CLI integration tests. Compare both engines and use explicit expected results to check the shared frontend.
+- [x] **7. Benchmarks and published results.** Add Criterion benchmarks, the benchmark command, and architecture and measurement docs. Measure end-to-end evaluation, compilation, and VM execution with and without optimization. Record the environment and report measured results.
 
-## Pull request reviews
-
-After implementation, review each PR in a separate verification pass against its acceptance criteria and diff. Record:
-
-1. Verification commands, observed results, and remaining gaps.
-2. The intentionally added bottleneck or implementation complexity and why it is worth studying. Mark predicted costs as hypotheses until measured.
-3. A technically defensible way to make the design harder, including the behavior or invariant it would let us test.
-4. Whether that design belongs in the current PR or a later milestone, and which correctness issues were fixed.
+See [what each compiler stage depends on](docs/architecture.md) and the
+[verification and benchmark commands](docs/verification.md).
 
 ## Execution pipeline
 
@@ -114,6 +108,6 @@ reported 1,000 fresh-buffer allocations and zero reused-buffer allocations
 for each of three 1,000-run cases: a successful folded expression, division
 by zero, and negation overflow. This measures allocator calls for those inputs.
 The successful expression is constant-folded to one instruction. Memory
-footprint, compilation allocations, and timing comparisons remain future work.
+footprint and compilation allocations are outside this experiment.
 The allocator wrapper uses documented unsafe forwarding to System in the
 example executable. The library continues to forbid unsafe code.

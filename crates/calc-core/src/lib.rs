@@ -3,7 +3,8 @@
 mod expression;
 
 pub use expression::{
-    compile_expression, evaluate_expression, Execution, ExpressionError, Program,
+    compile_expression, compile_unoptimized, evaluate_expression, Execution, ExpressionError,
+    Program,
 };
 
 #[derive(Debug, Clone, Copy)]
