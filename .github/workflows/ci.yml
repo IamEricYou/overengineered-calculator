@@ -18,3 +18,19 @@ jobs:
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo +stable test --locked --workspace
       - run: cargo +stable run --locked --release -p calc-core --example allocations
+
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal --component miri
+      - run: cargo +nightly miri test --locked -p calc-core --lib
+      - run: cargo +nightly miri test --locked -p calc-core --test repeated_execution
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo +nightly install cargo-fuzz --locked
+      - run: cargo +nightly fuzz run --locked expression fuzz/corpus/expression fuzz/seeds -- -runs=10000 -max_len=1024

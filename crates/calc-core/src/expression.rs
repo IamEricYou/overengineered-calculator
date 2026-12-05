@@ -306,12 +306,20 @@ fn check_expression(input: &str) -> Result<CheckedExpr, ExpressionError> {
 }
 
 pub fn compile_expression(input: &str) -> Result<Program, ExpressionError> {
-    let tree = check_expression(input)?;
-    let lowered = ir::VerifiedIr::verify(ir::lower(&tree)).expect("lowering preserves IR ordering");
-    let optimized = optimizer::fold_constants(lowered);
+    let optimized = optimizer::fold_constants(lower_verified(input)?);
     let verified =
         ir::VerifiedIr::verify(optimized).expect("constant folding preserves IR ordering");
     Ok(bytecode::emit(verified))
+}
+
+/// Compile with IR verification and skip constant folding for comparison.
+pub fn compile_unoptimized(input: &str) -> Result<Program, ExpressionError> {
+    Ok(bytecode::emit(lower_verified(input)?))
+}
+
+fn lower_verified(input: &str) -> Result<ir::VerifiedIr, ExpressionError> {
+    let tree = check_expression(input)?;
+    Ok(ir::VerifiedIr::verify(ir::lower(&tree)).expect("lowering preserves IR ordering"))
 }
 
 pub fn evaluate_expression(input: &str) -> Result<i64, ExpressionError> {

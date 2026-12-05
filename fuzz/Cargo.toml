@@ -1,0 +1,21 @@
+[package]
+name = "overcalc-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+calc-core = { path = "../crates/calc-core" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "expression"
+path = "fuzz_targets/expression.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
